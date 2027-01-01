@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Our Sweet Memory Scrapbook — Larina v6</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Tajawal', sans-serif;
+      background-color: #121014;
+      color: #3D2B32;
+      overflow-x: hidden;
+      transition: background-color 0.8s ease;
+    }
+
+    body.opened-mode {
+      background-color: #F9C5D1;
+      background-image: radial-gradient(#F3A6B8 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    @keyframes floatDoodle {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-8px) rotate(4deg); }
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.45; transform: scale(0.95); }
+      50% { opacity: 1; transform: scale(1.08); }
+    }
+
+    @keyframes spinGentle {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes equalizer {
+      0%, 100% { height: 5px; }
+      50% { height: 18px; }
+    }
+
+    @keyframes popFloat {
+      0% {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(0.75) rotate(0deg);
+      }
+      60% {
+        opacity: 1;
+        transform: translate(calc(-50% + var(--drift, 0px)), -46px) scale(1.18) rotate(var(--rot, 10deg));
+      }
+      100% {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--drift, 0px)), -78px) scale(0.9) rotate(var(--rot, -10deg));
+      }
+    }
+
+    .doodle-float {
+      animation: floatDoodle 3.5s ease-in-out infinite;
+    }
+
+    .star-twinkle {
+      animation: twinkle 3s ease-in-out infinite;
+    }
+
+    .spin-gentle {
+      animation: spinGentle 12s linear infinite;
+    }
+
+    .paused-anim {
+      animation-play-state: paused !important;
+    }
+
+    .scrapbook-paper {
+      background-color: #FFFDF7;
+      background-image: linear-gradient(to bottom, rgba(249, 197, 209, 0.14) 1px, transparent 1px);
+      background-size: 100% 28px;
+      box-shadow: 0 20px 45px -10px rgba(92, 43, 58, 0.25), 0 4px 12px rgba(92, 43, 58, 0.1);
+      border: 2px solid #F7DCE3;
+    }
+
+    .washi-tape {
+      background: repeating-linear-gradient(
+        45deg,
+        rgba(255, 255, 255, 0.65),
+        rgba(255, 255, 255, 0.65) 6px,
+        rgba(244, 143, 177, 0.35) 6px,
+        rgba(244, 143, 177, 0.35) 12px
+      );
+      backdrop-filter: blur(2px);
+      box-shadow: 0 2px 5px rgba(0,0,0,0.08);
+    }
+
+    .eq-bar {
+      width: 3px;
+      border-radius: 99px;
+      background-color: #E06D88;
+      height: 5px;
+    }
+    .playing .eq-bar:nth-child(1) { animation: equalizer 0.9s ease-in-out infinite 0.1s; }
+    .playing .eq-bar:nth-child(2) { animation: equalizer 0.7s ease-in-out infinite 0.3s; }
+    .playing .eq-bar:nth-child(3) { animation: equalizer 1.1s ease-in-out infinite 0.2s; }
+    .playing .eq-bar:nth-child(4) { animation: equalizer 0.8s ease-in-out infinite 0.4s; }
+    .playing .eq-bar:nth-child(5) { animation: equalizer 1.0s ease-in-out infinite 0.15s; }
+
+    .reveal-item {
+      opacity: 0;
+      transform: translateY(14px);
+      transition: all 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal-item.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .sticker-btn {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      border-radius: 9999px;
+      background: #FFF6F8;
+      border: 1.5px solid #F5C9D4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+      box-shadow: 0 3px 8px rgba(224, 109, 136, 0.14);
+      transition: transform 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+      cursor: pointer;
+    }
+    .sticker-btn:hover {
+      background: #FFE8EE;
+      border-color: #E68AA2;
+      transform: translateY(-2px) scale(1.06);
+    }
+    .sticker-btn:active {
+      transform: scale(0.9);
+    }
+
+    .floating-sticker {
+      position: fixed;
+      pointer-events: none;
+      z-index: 60;
+      font-size: 24px;
+      line-height: 1;
+      font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+      animation: popFloat 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      filter: drop-shadow(0 4px 8px rgba(92, 43, 58, 0.2));
+    }
+
+    .preview-placeholder {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: linear-gradient(145deg, #ffeaf0 0%, #f6d5df 100%);
+      color: #8c4f63;
+      font-size: 12px;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body class="min-h-[100dvh] flex items-center justify-center relative selection:bg-pink-200">
+
+  <!-- 1. Start Screen: Pastel Hand-drawn Stars -->
+  <section id="intro-view" class="relative z-10 w-full min-h-[100dvh] flex flex-col items-center justify-center text-center px-6 py-10 transition-all duration-500">
+    <div class="fixed inset-0 pointer-events-none overflow-hidden">
+      <svg class="w-9 h-9 sm:w-10 sm:h-10 absolute top-14 right-8 star-twinkle text-amber-200" style="filter: drop-shadow(0 0 12px rgba(253,230,138,0.6));" viewBox="0 0 50 50" fill="none">
+        <path d="M25 4 L30 18 L45 19 L33 28 L37 43 L25 34 L13 43 L17 28 L5 19 L20 18 Z" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" fill="rgba(253,230,138,0.25)"/>
+      </svg>
+      <svg class="w-8 h-8 sm:w-9 sm:h-9 absolute top-24 left-10 star-twinkle text-pink-300" style="animation-delay: 0.8s; filter: drop-shadow(0 0 12px rgba(249,168,212,0.6));" viewBox="0 0 50 50" fill="none">
+        <path d="M25 4 L30 18 L45 19 L33 28 L37 43 L25 34 L13 43 L17 28 L5 19 L20 18 Z" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" fill="rgba(249,168,212,0.25)"/>
+      </svg>
+      <svg class="w-10 h-10 sm:w-11 sm:h-11 absolute bottom-20 right-10 star-twinkle text-emerald-200" style="animation-delay: 1.4s; filter: drop-shadow(0 0 12px rgba(167,243,208,0.6));" viewBox="0 0 50 50" fill="none">
+        <path d="M25 4 L30 18 L45 19 L33 28 L37 43 L25 34 L13 43 L17 28 L5 19 L20 18 Z" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" fill="rgba(167,243,208,0.2)"/>
+      </svg>
+      <svg class="w-8 h-8 absolute bottom-28 left-8 star-twinkle text-sky-200" style="animation-delay: 0.4s; filter: drop-shadow(0 0 10px rgba(186,230,253,0.6));" viewBox="0 0 50 50" fill="none">
+        <path d="M25 4 L30 18 L45 19 L33 28 L37 43 L25 34 L13 43 L17 28 L5 19 L20 18 Z" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" fill="rgba(186,230,253,0.2)"/>
+      </svg>
+    </div>
+
+    <button onclick="openScrapbook()" class="group relative mb-6 focus:outline-none doodle-float cursor-pointer" aria-label="Open scrapbook">
+      <div class="absolute inset-0 bg-amber-300/25 rounded-full blur-2xl scale-125 group-hover:scale-150 transition-transform"></div>
+      <svg class="w-24 h-24 sm:w-28 sm:h-28 text-amber-200 relative z-10 transition-transform duration-300 group-hover:scale-110" style="filter: drop-shadow(0 0 20px rgba(253,224,71,0.75));" viewBox="0 0 100 100" fill="none">
+        <path d="M50 8 L61 36 L91 38 L68 57 L75 86 L50 70 L25 86 L32 57 L9 38 L39 36 Z" fill="#FEF08A" stroke="#FDE047" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="43" cy="50" r="2.5" fill="#713F12"/>
+        <circle cx="57" cy="50" r="2.5" fill="#713F12"/>
+        <path d="M47 55 Q50 58 53 55" stroke="#713F12" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </button>
+
+    <h1 class="text-2xl sm:text-3xl font-bold text-amber-100 mb-3 tracking-wide">
+      A sweet note for you.. ✨
+    </h1>
+    <p class="text-sm text-pink-200/85 max-w-xs leading-relaxed mb-8">
+      Tap the glowing star to open our scrapbook and listen to our song
+    </p>
+
+    <button onclick="openScrapbook()" class="px-7 py-2.5 rounded-full bg-pink-300/20 border border-pink-300/40 text-pink-100 text-sm font-medium hover:bg-pink-300/30 active:scale-95 transition backdrop-blur-sm">
+      Open Scrapbook ♡
+    </button>
+  </section>
+
+  <!-- 2. Kawaii Scrapbook View -->
+  <main id="scrapbook-view" class="hidden opacity-0 relative z-10 w-full max-w-[420px] px-4 py-6 sm:py-8 transition-opacity duration-500">
+    <div id="top-nav" class="flex items-center justify-between mb-3 px-1">
+      <button onclick="goBackToIntro()" class="px-3.5 py-1.5 rounded-full bg-white/80 border border-pink-200 text-xs font-medium text-[#5C2B3A] shadow-sm hover:bg-white active:scale-95 transition flex items-center gap-1.5 backdrop-blur-sm">
+        <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-rose-400"></i>
+        <span>Back</span>
+      </button>
+
+      <span class="text-[11px] font-medium text-[#5C2B3A]/70 bg-white/50 px-3 py-1 rounded-full">
+        Memory Scrapbook ♡
+      </span>
+    </div>
+
+    <div class="scrapbook-paper rounded-[26px] p-4 sm:p-6 relative">
+      <div class="washi-tape w-16 sm:w-20 h-5 sm:h-6 absolute -top-2.5 left-5 -rotate-12 rounded-sm z-20"></div>
+
+      <div class="absolute -top-2 right-5 z-20 flex flex-col items-center">
+        <div class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-rose-400 border-2 border-white shadow-md"></div>
+        <div class="w-0.5 h-2 bg-gray-400"></div>
+      </div>
+
+      <!-- Cute Music Player -->
+      <div class="bg-[#FFF4F6] border border-pink-200 rounded-2xl p-2.5 sm:p-3 mb-5 mt-1.5 flex items-center justify-between shadow-sm">
+        <div class="flex items-center gap-2.5 sm:gap-3">
+          <div id="music-star" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-pink-200/70 flex items-center justify-center text-rose-500 spin-gentle shrink-0">
+            <svg class="w-5 h-5 sm:w-6 sm:h-6" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2L14.8 8.8L22 9.3L16.5 14L18.2 21L12 17.3L5.8 21L7.5 14L2 9.3L9.2 8.8L12 2Z"/>
+            </svg>
+          </div>
+          <div>
+            <p id="song-title" class="text-xs font-bold text-[#5C2B3A]">♪</p>
+            <p id="song-subtitle" class="text-[10px] sm:text-[11px] text-rose-400">Special Memory • Lover</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div id="eq-bars" class="flex items-center gap-0.5 sm:gap-1 h-5 playing">
+            <span class="eq-bar"></span>
+            <span class="eq-bar"></span>
+            <span class="eq-bar"></span>
+            <span class="eq-bar"></span>
+            <span class="eq-bar"></span>
+          </div>
+          <button id="play-btn" onclick="togglePlay()" class="w-8 h-8 rounded-full bg-rose-400 text-white flex items-center justify-center shadow-sm hover:bg-rose-500 active:scale-95 transition" aria-label="Play or pause">
+            <i id="play-icon" data-lucide="pause" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Double Photo Frame -->
+      <div class="relative bg-[#FDEEF2] p-2.5 sm:p-3 rounded-2xl border border-pink-200/80 mb-4 sm:mb-5 reveal-item">
+        <div class="grid grid-cols-2 gap-2.5 sm:gap-3 relative">
+          <div class="bg-white p-1.5 pb-2 rounded-xl shadow-sm border border-pink-100 -rotate-1 transition-transform hover:rotate-0 flex flex-col">
+            <div id="frame-1" class="aspect-square rounded-lg overflow-hidden bg-pink-50">
+              <img id="photo-1" src="photo1.jpg" alt="Memory 1" class="w-full h-full object-cover" />
+            </div>
+            <span class="mt-2 text-center text-xs font-bold tracking-wide text-[#7A4958]">me</span>
+          </div>
+
+          <div class="bg-white p-1.5 pb-2 rounded-xl shadow-sm border border-pink-100 rotate-1 transition-transform hover:rotate-0 flex flex-col">
+            <div id="frame-2" class="aspect-square rounded-lg overflow-hidden bg-pink-50">
+              <img id="photo-2" src="photo2.jpg" alt="Memory 2" class="w-full h-full object-cover" />
+            </div>
+            <span class="mt-2 text-center text-xs font-bold tracking-wide text-[#7A4958]">you</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Message Card -->
+      <div class="bg-[#FFF9FB]/95 border-2 border-dashed border-pink-300/90 rounded-[24px] p-4 sm:p-5 text-left reveal-item mb-4 shadow-sm">
+        <div class="flex items-center justify-start gap-2 mb-3">
+          <span class="text-base leading-none">💌</span>
+          <h2 class="text-sm sm:text-[15px] font-bold text-[#6E3B4A]">A little note for you</h2>
+        </div>
+        <p id="note-text" class="text-[13px] sm:text-sm leading-7 text-[#4A2E37] whitespace-pre-line"></p>
+        <p id="note-sign" class="text-xs font-bold text-rose-400 mt-3 text-right"></p>
+      </div>
+
+      <!-- Interactive Sticker Reactions Bar -->
+      <div class="bg-[#FFF4F6] border border-pink-200/90 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 reveal-item">
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button type="button" class="sticker-btn" onclick="sendReaction(event, '🌸')" aria-label="Send flower">🌸</button>
+          <button type="button" class="sticker-btn" onclick="sendReaction(event, '🎀')" aria-label="Send ribbon">🎀</button>
+          <button type="button" class="sticker-btn" onclick="sendReaction(event, '⭐')" aria-label="Send star">⭐</button>
+          <button type="button" class="sticker-btn" onclick="sendReaction(event, '🍓')" aria-label="Send strawberry">🍓</button>
+        </div>
+        <span id="hearts-counter" class="text-xs font-bold text-[#7A4958] whitespace-nowrap">
+          0 قلب مرسل ♡
+        </span>
+      </div>
+    </div>
+  </main>
+
+  <audio id="bg-audio" src="music.mp3" loop preload="metadata"></audio>
+
+  <script>
+    const SCRAPBOOK_DATA = {
+      "photo1": "photo1.jpg",
+      "photo2": "photo2.jpg",
+      "audioSrc": "music.mp3",
+      "songTitle": "♪",
+      "songSubtitle": "Special Memory • Lover",
+      "noteText": "Happy New Year, my love. Out of everything that changed this year, loving you has been my favorite constant. Thank you for the quiet comfort, the laughter, and the way you make ordinary days feel worth keeping. Here is to lighter mornings, gentler weeks, and hopefully one day getting to hug you in person.",
+      "noteSign": "From your gf🪷"
+    };
+
+    const introView = document.getElementById("intro-view");
+    const scrapbookView = document.getElementById("scrapbook-view");
+    const audio = document.getElementById("bg-audio");
+    const playBtn = document.getElementById("play-btn");
+    const eqBars = document.getElementById("eq-bars");
+    const musicStar = document.getElementById("music-star");
+    const heartsCounter = document.getElementById("hearts-counter");
+
+    let heartsSent = 0;
+
+    function attachFallback(imgId, frameId, label, emoji) {
+      const img = document.getElementById(imgId);
+      const frame = document.getElementById(frameId);
+      img.addEventListener("error", () => {
+        frame.innerHTML = `<div class="preview-placeholder"><span>${emoji}</span><span>${label}</span></div>`;
+      }, { once: true });
+    }
+
+    attachFallback("photo-1", "frame-1", "photo1.jpg", "♡");
+    attachFallback("photo-2", "frame-2", "photo2.jpg", "✦");
+
+    document.getElementById("photo-1").src = SCRAPBOOK_DATA.photo1;
+    document.getElementById("photo-2").src = SCRAPBOOK_DATA.photo2;
+    document.getElementById("song-title").textContent = SCRAPBOOK_DATA.songTitle;
+    document.getElementById("song-subtitle").textContent = SCRAPBOOK_DATA.songSubtitle;
+    document.getElementById("note-text").textContent = SCRAPBOOK_DATA.noteText;
+    document.getElementById("note-sign").textContent = SCRAPBOOK_DATA.noteSign;
+    audio.src = SCRAPBOOK_DATA.audioSrc;
+
+    function updateHeartsLabel() {
+      heartsCounter.textContent = `${heartsSent} hearts sent ♡`;
+    }
+
+    function spawnFloatingSticker(btnEl, emoji) {
+      const rect = btnEl.getBoundingClientRect();
+      const el = document.createElement("span");
+      el.className = "floating-sticker";
+      el.textContent = emoji;
+      el.style.left = `${rect.left + rect.width / 2}px`;
+      el.style.top = `${rect.top - 6}px`;
+      const drift = (Math.random() * 24 - 12).toFixed(1) + "px";
+      const rot = (Math.random() * 24 - 12).toFixed(1) + "deg";
+      el.style.setProperty("--drift", drift);
+      el.style.setProperty("--rot", rot);
+      document.body.appendChild(el);
+      el.addEventListener("animationend", () => el.remove(), { once: true });
+    }
+
+    function sendReaction(event, emoji) {
+      heartsSent += 1;
+      updateHeartsLabel();
+      spawnFloatingSticker(event.currentTarget, emoji);
+    }
+
+    function updateAudioUI(isPlaying) {
+      if (isPlaying) {
+        eqBars.classList.add("playing");
+        musicStar.classList.remove("paused-anim");
+        playBtn.innerHTML = '<i data-lucide="pause" class="w-3.5 h-3.5"></i>';
+      } else {
+        eqBars.classList.remove("playing");
+        musicStar.classList.add("paused-anim");
+        playBtn.innerHTML = '<i data-lucide="play" class="w-3.5 h-3.5"></i>';
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function revealItems() {
+      const items = document.querySelectorAll(".reveal-item");
+      items.forEach((el, i) => {
+        setTimeout(() => el.classList.add("show"), 120 + i * 160);
+      });
+    }
+
+    function openScrapbook() {
+      document.body.classList.add("opened-mode");
+      introView.classList.add("hidden");
+      scrapbookView.classList.remove("hidden");
+      requestAnimationFrame(() => {
+        scrapbookView.classList.remove("opacity-0");
+        revealItems();
+      });
+      audio.play().then(() => updateAudioUI(true)).catch(() => updateAudioUI(false));
+    }
+
+    function goBackToIntro() {
+      document.body.classList.remove("opened-mode");
+      scrapbookView.classList.add("opacity-0");
+      document.querySelectorAll(".reveal-item").forEach((el) => el.classList.remove("show"));
+      setTimeout(() => {
+        scrapbookView.classList.add("hidden");
+        introView.classList.remove("hidden");
+      }, 250);
+    }
+
+    function togglePlay() {
+      if (audio.paused) {
+        audio.play().then(() => updateAudioUI(true)).catch(() => updateAudioUI(false));
+      } else {
+        audio.pause();
+        updateAudioUI(false);
+      }
+    }
+
+    audio.addEventListener("play", () => updateAudioUI(true));
+    audio.addEventListener("pause", () => updateAudioUI(false));
+
+    updateHeartsLabel();
+    if (window.lucide) lucide.createIcons();
+  </script>
+</body>
+</html>
